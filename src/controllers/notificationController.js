@@ -23,8 +23,8 @@ class NotificationController {
             const notificationId = await Notification.create({ user_id, title, message, type });
             const notification = await Notification.findById(notificationId);
             
-            // Emitir evento WebSocket para notificación en tiempo real
-            req.app.get('io').to(`user_${user_id}`).emit('new_notification', notification);
+            // Nota: Las notificaciones ahora se envían a aplicaciones externas via webhooks
+            // en lugar de WebSockets para compatibilidad con Vercel
             
             res.status(201).json({ message: 'Notificación creada exitosamente', notification });
         } catch (error) {

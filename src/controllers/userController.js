@@ -8,6 +8,7 @@ const { generateAccessToken, generateRefreshToken } = require('../utils/jwtUtils
 const { sendWelcomeEmail, sendPasswordResetEmail } = require('../config/email');
 const { processPatientData, validatePatientData } = require('../utils/patientUtils');
 const { generateResetToken, createPasswordResetRequest, verifyResetToken, markTokenAsUsed } = require('../utils/passwordResetUtils');
+const { getInstance: getExternalNotificationService } = require('../services/externalNotificationService');
 
 // Helper para verificar duplicados
 const checkDuplicates = async (email, username) => {
@@ -169,6 +170,14 @@ const register = async (req, res) => {
 
         // Email de bienvenida en background
         sendWelcomeEmail(newUser).catch(err => console.log('⚠️ Error email:', err.message));
+        
+        // Notificar a aplicaciones externas sobre el nuevo usuario
+        try {
+            const externalNotifier = getExternalNotificationService();
+            await externalNotifier.notifyUserCreated(newUser, newUser.patientProfile || newUser.doctorProfile);
+        } catch (notificationError) {
+            console.log('⚠️ Error notificación externa:', notificationError.message);
+        }
         
         return createdResponse(res, { user: newUser }, 'Usuario registrado exitosamente');
     } catch (error) {

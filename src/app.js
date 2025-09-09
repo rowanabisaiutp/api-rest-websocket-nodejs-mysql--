@@ -154,16 +154,8 @@ console.log('✅ Swagger UI configurado en /api-docs');
 console.log('📚 Documentación JSON disponible en /api-docs.json');
 console.log('ℹ️  Información de la API en /api/info');
 
-// Configurar WebSocket y servicios de notificación
-const WebSocketService = require('./services/websocketService');
-const NotificationService = require('./services/notificationService');
-
-// Inicializar WebSocket
-const websocketService = new WebSocketService(server);
-app.set('io', websocketService.io);
-
-// Inicializar servicio de notificaciones
-const notificationService = new NotificationService(websocketService);
+// Configurar servicio de notificaciones externas
+const ExternalNotificationService = require('./services/externalNotificationService');
 
 // Función para inicializar conexiones (solo para desarrollo local)
 const initializeConnections = async () => {
@@ -183,7 +175,7 @@ if (process.env.NODE_ENV !== 'production' || !process.env.VERCEL) {
     console.log(`⚡ INTENTANDO INICIAR EN PUERTO: ${PORT}`);
     server.listen(PORT, async () => {
         console.log(`🚀 Servidor EXITOSAMENTE iniciado en puerto ${PORT}`);
-        console.log(`🔌 WebSocket habilitado`);
+        console.log(`📡 Notificaciones externas habilitadas`);
         
         await initializeConnections();
     });

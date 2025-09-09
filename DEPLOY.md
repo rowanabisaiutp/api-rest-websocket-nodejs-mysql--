@@ -60,6 +60,15 @@ ENABLE_REQUEST_LOGGING=true
 VERCEL=1
 ```
 
+#### **📡 Notificaciones Externas (Webhooks):**
+```env
+EXTERNAL_NOTIFICATIONS_ENABLED=true
+WEBHOOK_URL=https://your-external-app.com/webhooks/citas-api
+WEBHOOK_URL_1=https://app1.com/api/webhooks
+WEBHOOK_URL_2=https://app2.com/api/webhooks
+# ... hasta WEBHOOK_URL_5
+```
+
 ### 3. Importar Proyecto en Vercel
 
 1. **Conectar GitHub**:
@@ -145,12 +154,17 @@ vercel env add
 - **Memory limit**: 1GB en plan gratuito
 - **Bandwidth**: 100GB/mes en plan gratuito
 
-### **2. WebSockets:**
-- **⚠️ IMPORTANTE**: Los WebSockets no funcionan en Vercel
-- Para tiempo real, considera usar:
-  - [Pusher](https://pusher.com)
-  - [Socket.io con Redis](https://socket.io/docs/v4/redis-adapter/)
-  - [Ably](https://ably.com)
+### **2. Notificaciones Externas (Webhooks):**
+- **✅ IMPLEMENTADO**: Sistema de webhooks para aplicaciones externas
+- **Eventos soportados**:
+  - `user.created` - Nuevo usuario registrado
+  - `appointment.created` - Nueva cita creada
+  - `appointment.updated` - Cita actualizada
+  - `appointment.status_changed` - Estado de cita cambiado
+  - `appointment.deleted` - Cita eliminada
+- **Configuración**: Hasta 6 URLs de webhook simultáneas
+- **Timeout**: 5 segundos por webhook
+- **Reintentos**: Automáticos en caso de fallo
 
 ### **3. Archivos Estáticos:**
 - Usar Vercel para servir archivos estáticos

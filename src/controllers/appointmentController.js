@@ -8,6 +8,7 @@ const {
     validateAppointmentData,
     prepareAppointmentData
 } = require('../utils/utils');
+const { getInstance: getExternalNotificationService } = require('../services/externalNotificationService');
 
 class AppointmentController {
 
@@ -38,6 +39,14 @@ class AppointmentController {
             const appointmentData = prepareAppointmentData(req.body);
             const appointmentId = await Appointment.create(appointmentData);
             const appointment = await Appointment.findById(appointmentId);
+            
+            // Notificar a aplicaciones externas sobre la nueva cita
+            try {
+                const externalNotifier = getExternalNotificationService();
+                await externalNotifier.notifyAppointmentCreated(appointment);
+            } catch (notificationError) {
+                console.log('⚠️ Error notificación externa:', notificationError.message);
+            }
             
             sendSuccess(res, 201, { message: 'Cita creada exitosamente', appointment });
         } catch (error) {
@@ -114,6 +123,15 @@ class AppointmentController {
             }
 
             const updatedAppointment = await Appointment.findById(id);
+            
+            // Notificar a aplicaciones externas sobre la actualización de cita
+            try {
+                const externalNotifier = getExternalNotificationService();
+                await externalNotifier.notifyAppointmentUpdated(updatedAppointment, updateData);
+            } catch (notificationError) {
+                console.log('⚠️ Error notificación externa:', notificationError.message);
+            }
+            
             sendSuccess(res, 200, { message: 'Cita actualizada exitosamente', appointment: updatedAppointment });
         } catch (error) {
             sendError(res, 500, error.message);
@@ -129,12 +147,23 @@ class AppointmentController {
 
             const appointment = await Appointment.findById(id);
             if (!appointment) return sendError(res, 404, 'Cita no encontrada');
+            
+            const oldStatus = appointment.status;
 
             if (!(await Appointment.updateStatus(id, status))) {
                 return sendError(res, 400, 'Error actualizando estado');
             }
 
             const updatedAppointment = await Appointment.findById(id);
+            
+            // Notificar a aplicaciones externas sobre el cambio de estado
+            try {
+                const externalNotifier = getExternalNotificationService();
+                await externalNotifier.notifyAppointmentStatusChanged(updatedAppointment, oldStatus, status);
+            } catch (notificationError) {
+                console.log('⚠️ Error notificación externa:', notificationError.message);
+            }
+            
             sendSuccess(res, 200, { message: 'Estado de cita actualizado', appointment: updatedAppointment });
         } catch (error) {
             sendError(res, 500, error.message);
@@ -148,8 +177,19 @@ class AppointmentController {
             const appointment = await Appointment.findById(id);
             if (!appointment) return sendError(res, 404, 'Cita no encontrada');
 
+            // Guardar datos antes de eliminar para la notificación
+            const appointmentData = { ...appointment };
+
             if (!(await Appointment.delete(id))) {
                 return sendError(res, 400, 'Error eliminando cita');
+            }
+
+            // Notificar a aplicaciones externas sobre la eliminación de cita
+            try {
+                const externalNotifier = getExternalNotificationService();
+                await externalNotifier.notifyAppointmentDeleted(id, appointmentData);
+            } catch (notificationError) {
+                console.log('⚠️ Error notificación externa:', notificationError.message);
             }
 
             sendSuccess(res, 200, { message: 'Cita eliminada exitosamente' });
