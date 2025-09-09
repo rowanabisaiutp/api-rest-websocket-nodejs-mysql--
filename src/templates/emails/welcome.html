@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bienvenido a API Citas Médicas</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
+    <div style="max-width: 600px; margin: 0 auto; background-color: white;">
+        <!-- Header -->
+        <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 30px; text-align: center; color: white;">
+            <h1 style="margin: 0; font-size: 28px;">🏥 API Citas Médicas</h1>
+            <p style="margin: 10px 0 0 0; font-size: 16px;">Tu salud, nuestra prioridad</p>
+        </div>
+        
+        <!-- Content -->
+        <div style="padding: 30px;">
+            <h2 style="color: #333; margin-bottom: 20px;">¡Hola {{username}}! 👋</h2>
+            
+            <p style="color: #666; line-height: 1.6; margin-bottom: 20px;">
+                Te damos la bienvenida a nuestra plataforma de citas médicas. 
+                Tu cuenta ha sido creada exitosamente con el rol de <strong>{{role}}</strong>.
+            </p>
+            
+            <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; border-left: 4px solid #667eea; margin: 20px 0;">
+                <h3 style="color: #333; margin-top: 0;">📋 Detalles de tu cuenta:</h3>
+                <ul style="color: #666; line-height: 1.8;">
+                    <li><strong>Usuario:</strong> {{username}}</li>
+                    <li><strong>Email:</strong> {{email}}</li>
+                    <li><strong>Rol:</strong> {{role}}</li>
+                    <li><strong>Fecha de registro:</strong> {{registrationDate}}</li>
+                </ul>
+            </div>
+            
+            <p style="color: #666; line-height: 1.6;">
+                Ya puedes acceder a tu cuenta y comenzar a usar nuestros servicios.
+                Si tienes alguna pregunta, no dudes en contactarnos.
+            </p>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <a href="#" style="background: #667eea; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; display: inline-block;">
+                    🚀 Comenzar ahora
+                </a>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="background: #333; padding: 20px; text-align: center; color: white;">
+            <p style="margin: 0; font-size: 14px;">
+                © 2024 API Citas Médicas. Todos los derechos reservados.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

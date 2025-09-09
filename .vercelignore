@@ -1,0 +1,49 @@
+# Archivos de desarrollo
+node_modules
+.env
+.env.local
+.env.development
+.env.test
+
+# Logs
+*.log
+logs/
+
+# Testing
+coverage/
+test/
+tests/
+*.test.js
+*.spec.js
+
+# Development tools
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Documentation (opcional, descomenta si no quieres incluir docs)
+# docs/
+# README.md
+
+# Scripts de desarrollo
+scripts/test-*.js
+scripts/dev-*.js
+
+# Archivos temporales
+tmp/
+temp/
+.cache/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Git
+.git/
+.gitignore

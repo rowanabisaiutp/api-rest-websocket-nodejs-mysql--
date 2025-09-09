@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bienvenido Doctor - API Citas Médicas</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
+    <div style="max-width: 600px; margin: 0 auto; background-color: white;">
+        <!-- Header -->
+        <div style="background: linear-gradient(135deg, #2c5aa0 0%, #1e3c72 100%); padding: 30px; text-align: center; color: white;">
+            <h1 style="margin: 0; font-size: 28px;">👨‍⚕️ API Citas Médicas</h1>
+            <p style="margin: 10px 0 0 0; font-size: 16px;">Plataforma para profesionales de la salud</p>
+        </div>
+        
+        <!-- Content -->
+        <div style="padding: 30px;">
+            <h2 style="color: #333; margin-bottom: 20px;">¡Bienvenido Dr. {{username}}! 🎉</h2>
+            
+            <p style="color: #666; line-height: 1.6; margin-bottom: 20px;">
+                Nos complace darle la bienvenida a nuestra plataforma de citas médicas. 
+                Su cuenta de <strong>Doctor</strong> ha sido creada exitosamente.
+            </p>
+            
+            <div style="background: #f0f8ff; padding: 20px; border-radius: 8px; border-left: 4px solid #2c5aa0; margin: 20px 0;">
+                <h3 style="color: #333; margin-top: 0;">🏥 Información de su cuenta médica:</h3>
+                <ul style="color: #666; line-height: 1.8;">
+                    <li><strong>Usuario:</strong> {{username}}</li>
+                    <li><strong>Email:</strong> {{email}}</li>
+                    <li><strong>Rol:</strong> {{role}}</li>
+                    <li><strong>Fecha de registro:</strong> {{registrationDate}}</li>
+                    <li><strong>Estado:</strong> Pendiente de verificación</li>
+                </ul>
+            </div>
+            
+            <div style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107; margin: 20px 0;">
+                <h3 style="color: #856404; margin-top: 0;">⚠️ Próximos pasos:</h3>
+                <ol style="color: #856404; line-height: 1.8;">
+                    <li>Complete su perfil médico completo</li>
+                    <li>Suba sus credenciales y certificaciones</li>
+                    <li>Configure su horario de consultas</li>
+                    <li>Espere la verificación de administración</li>
+                </ol>
+            </div>
+            
+            <p style="color: #666; line-height: 1.6;">
+                Una vez verificado, podrá recibir citas de pacientes y gestionar su agenda médica.
+                Nuestro equipo de administración revisará su información en las próximas 24-48 horas.
+            </p>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <a href="#" style="background: #2c5aa0; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; display: inline-block;">
+                    👨‍⚕️ Completar perfil
+                </a>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="background: #333; padding: 20px; text-align: center; color: white;">
+            <p style="margin: 0; font-size: 14px;">
+                © 2024 API Citas Médicas. Todos los derechos reservados.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

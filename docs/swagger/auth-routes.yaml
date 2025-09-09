@@ -1,0 +1,367 @@
+paths:
+  /auth/login:
+    post:
+      tags:
+        - Autenticación
+      summary: Iniciar sesión
+      description: |
+        Permite a un usuario iniciar sesión usando su email o nombre de usuario.
+        Retorna un token JWT para autenticación y un refresh token.
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              identifier: "usuario@ejemplo.com"
+              password: "contraseña123"
+      responses:
+        '200':
+          description: Login exitoso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              example:
+                success: true
+                message: "Login exitoso"
+                data:
+                  user:
+                    id: 1
+                    username: "usuario123"
+                    email: "usuario@ejemplo.com"
+                    role: "patient"
+                    is_active: true
+                    created_at: "2024-01-15T10:30:00Z"
+                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refresh_token: "refresh_token_here"
+                  expires_in: 3600
+        '400':
+          description: Credenciales inválidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: "Credenciales inválidas"
+                error: "INVALID_CREDENTIALS"
+        '401':
+          description: Usuario inactivo o bloqueado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: "Usuario inactivo"
+                error: "USER_INACTIVE"
+
+  /auth/refresh-token:
+    post:
+      tags:
+        - Autenticación
+      summary: Renovar token de acceso
+      description: |
+        Renueva el token de acceso usando un refresh token válido.
+        Útil cuando el access token ha expirado.
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+            example:
+              refresh_token: "refresh_token_here"
+      responses:
+        '200':
+          description: Token renovado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      access_token:
+                        type: string
+                      refresh_token:
+                        type: string
+                      expires_in:
+                        type: integer
+              example:
+                success: true
+                message: "Token renovado exitosamente"
+                data:
+                  access_token: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  refresh_token: "new_refresh_token_here"
+                  expires_in: 3600
+        '400':
+          description: Refresh token inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: "Refresh token inválido"
+                error: "INVALID_REFRESH_TOKEN"
+
+  /auth/request-password-reset:
+    post:
+      tags:
+        - Autenticación
+      summary: Solicitar reseteo de contraseña
+      description: |
+        Envía un email con un enlace para restablecer la contraseña.
+        El enlace expira en 1 hora.
+      operationId: requestPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: Email del usuario
+              required:
+                - email
+            example:
+              email: "usuario@ejemplo.com"
+      responses:
+        '200':
+          description: Email de reseteo enviado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                message: "Email de reseteo enviado exitosamente"
+                data:
+                  email: "usuario@ejemplo.com"
+        '404':
+          description: Usuario no encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: "Usuario no encontrado"
+                error: "USER_NOT_FOUND"
+
+  /auth/logout:
+    post:
+      tags:
+        - Autenticación
+      summary: Cerrar sesión
+      description: |
+        Cierra la sesión del usuario en el dispositivo actual.
+        Invalida el token de acceso actual.
+      operationId: logout
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Sesión cerrada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                message: "Sesión cerrada exitosamente"
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /auth/logout-all-devices:
+    post:
+      tags:
+        - Autenticación
+      summary: Cerrar sesión en todos los dispositivos
+      description: |
+        Cierra todas las sesiones activas del usuario en todos los dispositivos.
+        Invalida todos los tokens de acceso y refresh tokens.
+      operationId: logoutAllDevices
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Todas las sesiones cerradas exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                message: "Todas las sesiones han sido cerradas"
+                data:
+                  sessions_closed: 3
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /auth/verify:
+    get:
+      tags:
+        - Autenticación
+      summary: Verificar autenticación
+      description: |
+        Verifica si el usuario está autenticado y retorna información básica del usuario.
+      operationId: verifyAuth
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Usuario autenticado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      user:
+                        $ref: '#/components/schemas/User'
+                      is_authenticated:
+                        type: boolean
+              example:
+                success: true
+                message: "Usuario autenticado"
+                data:
+                  user:
+                    id: 1
+                    username: "usuario123"
+                    email: "usuario@ejemplo.com"
+                    role: "patient"
+                    is_active: true
+                  is_authenticated: true
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /auth/session-info:
+    get:
+      tags:
+        - Autenticación
+      summary: Obtener información de sesión
+      description: |
+        Retorna información detallada de la sesión actual del usuario,
+        incluyendo dispositivos activos y tiempo de expiración.
+      operationId: getSessionInfo
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Información de sesión obtenida
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      session_id:
+                        type: string
+                      device_info:
+                        type: string
+                      ip_address:
+                        type: string
+                      last_activity:
+                        type: string
+                        format: date-time
+                      expires_at:
+                        type: string
+                        format: date-time
+                      active_sessions_count:
+                        type: integer
+              example:
+                success: true
+                message: "Información de sesión obtenida"
+                data:
+                  session_id: "session_123"
+                  device_info: "Chrome 120.0.0.0 on Windows 10"
+                  ip_address: "192.168.1.100"
+                  last_activity: "2024-01-15T10:30:00Z"
+                  expires_at: "2024-01-15T11:30:00Z"
+                  active_sessions_count: 2
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /auth/change-password:
+    post:
+      tags:
+        - Autenticación
+      summary: Cambiar contraseña
+      description: |
+        Permite al usuario cambiar su contraseña actual.
+        Requiere la contraseña actual para verificación.
+      operationId: changePassword
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                current_password:
+                  type: string
+                  description: Contraseña actual
+                new_password:
+                  type: string
+                  description: Nueva contraseña
+                confirm_password:
+                  type: string
+                  description: Confirmación de la nueva contraseña
+              required:
+                - current_password
+                - new_password
+                - confirm_password
+            example:
+              current_password: "contraseña123"
+              new_password: "nuevaContraseña456"
+              confirm_password: "nuevaContraseña456"
+      responses:
+        '200':
+          description: Contraseña cambiada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                message: "Contraseña cambiada exitosamente"
+        '400':
+          description: Contraseña actual incorrecta o nueva contraseña inválida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: "Contraseña actual incorrecta"
+                error: "INVALID_CURRENT_PASSWORD"
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'

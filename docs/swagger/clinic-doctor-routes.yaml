@@ -1,0 +1,148 @@
+# Documentación de Rutas de Relaciones Clínica-Doctor
+# API de Gestión de Citas Médicas
+
+# ============================================================================
+# RUTAS PÚBLICAS (solo lectura)
+# ============================================================================
+
+# Obtener doctores de una clínica
+# GET /api/clinic-doctors/clinics/{id}/doctors
+# - Permite filtrar por estado activo de la relación
+# - Incluye información del doctor y detalles de la relación
+# - Soporta paginación con límite
+
+# Obtener clínicas de un doctor
+# GET /api/clinic-doctors/doctors/{id}/clinics
+# - Permite filtrar por estado activo de la relación
+# - Incluye información de la clínica y detalles de la relación
+# - Soporta paginación con límite
+
+# Buscar doctores disponibles para una clínica
+# GET /api/clinic-doctors/clinics/{id}/doctors/available
+# - Busca doctores no asignados a la clínica
+# - Permite filtrar por especialidad
+# - Útil para asignar nuevos doctores
+
+# Obtener estadísticas de especialidades por clínica
+# GET /api/clinic-doctors/clinics/{id}/specialty-stats
+# - Estadísticas de especialidades de doctores asignados
+# - Incluye conteo de doctores por especialidad
+# - Calcula tarifa promedio de consulta
+
+# Obtener relación clínica-doctor por ID
+# GET /api/clinic-doctors/{id}
+# - Detalles completos de una relación específica
+# - Incluye información de clínica y doctor
+
+# ============================================================================
+# RUTAS PROTEGIDAS (solo admin)
+# ============================================================================
+
+# Asignar doctor a clínica
+# POST /api/clinic-doctors
+# - Crea nueva relación entre doctor y clínica
+# - Verifica que no exista relación duplicada
+# - Requiere autenticación de administrador
+# - Campos requeridos: clinic_id, doctor_id
+# - Campos opcionales: start_date, end_date, schedule_info, specialty_in_clinic, consultation_fee, notes
+
+# Actualizar relación clínica-doctor
+# PUT /api/clinic-doctors/{id}
+# - Actualiza datos de relación existente
+# - Requiere autenticación de administrador
+# - Campos actualizables: start_date, end_date, schedule_info, specialty_in_clinic, consultation_fee, notes, is_active
+
+# Desactivar relación clínica-doctor
+# PATCH /api/clinic-doctors/{id}/deactivate
+# - Desactiva relación (soft delete)
+# - Requiere autenticación de administrador
+# - La relación se marca como inactiva pero no se elimina
+
+# Activar relación clínica-doctor
+# PATCH /api/clinic-doctors/{id}/activate
+# - Reactiva relación desactivada
+# - Requiere autenticación de administrador
+
+# Eliminar relación clínica-doctor permanentemente
+# DELETE /api/clinic-doctors/{id}
+# - Elimina relación permanentemente
+# - Requiere autenticación de administrador
+# - Esta acción no se puede deshacer
+
+# ============================================================================
+# EJEMPLOS DE USO
+# ============================================================================
+
+# 1. Obtener doctores de una clínica
+# GET /api/clinic-doctors/clinics/1/doctors?is_active=true&limit=10
+# Respuesta: Lista de doctores con información de la relación
+
+# 2. Asignar doctor a clínica
+# POST /api/clinic-doctors
+# {
+#   "clinic_id": 1,
+#   "doctor_id": 5,
+#   "start_date": "2024-01-01",
+#   "end_date": "2024-12-31",
+#   "schedule_info": "Lunes a Viernes 9:00-17:00",
+#   "specialty_in_clinic": "Cardiología",
+#   "consultation_fee": 150.00,
+#   "notes": "Doctor especialista en cardiología intervencionista"
+# }
+
+# 3. Buscar doctores disponibles
+# GET /api/clinic-doctors/clinics/1/doctors/available?specialty_id=1&limit=5
+# Respuesta: Lista de doctores no asignados a la clínica
+
+# 4. Obtener estadísticas de especialidades
+# GET /api/clinic-doctors/clinics/1/specialty-stats
+# Respuesta: Estadísticas de especialidades con conteo y tarifas promedio
+
+# 5. Actualizar relación
+# PUT /api/clinic-doctors/1
+# {
+#   "start_date": "2024-02-01",
+#   "end_date": "2024-11-30",
+#   "schedule_info": "Lunes a Jueves 8:00-16:00",
+#   "consultation_fee": 175.00
+# }
+
+# ============================================================================
+# CÓDIGOS DE RESPUESTA
+# ============================================================================
+
+# 200 - OK: Operación exitosa
+# 201 - Created: Relación creada exitosamente
+# 400 - Bad Request: Datos inválidos o malformados
+# 401 - Unauthorized: Token de acceso requerido
+# 403 - Forbidden: Permisos insuficientes (solo admin)
+# 404 - Not Found: Recurso no encontrado
+# 409 - Conflict: Relación duplicada
+# 500 - Internal Server Error: Error del servidor
+
+# ============================================================================
+# VALIDACIONES
+# ============================================================================
+
+# - clinic_id: Debe existir en la tabla clinics
+# - doctor_id: Debe existir en la tabla doctors
+# - start_date: Formato YYYY-MM-DD
+# - end_date: Formato YYYY-MM-DD, debe ser posterior a start_date
+# - consultation_fee: Número decimal positivo
+# - is_active: Boolean (true/false)
+# - schedule_info: String con información del horario
+# - specialty_in_clinic: String con especialidad
+# - notes: String con notas adicionales
+
+# ============================================================================
+# NOTAS IMPORTANTES
+# ============================================================================
+
+# 1. Las rutas públicas no requieren autenticación
+# 2. Las rutas protegidas requieren token Bearer válido
+# 3. Solo administradores pueden crear, actualizar o eliminar relaciones
+# 4. Las relaciones duplicadas (mismo clinic_id + doctor_id) no están permitidas
+# 5. La desactivación es soft delete, la eliminación es permanente
+# 6. Las fechas deben estar en formato ISO 8601 (YYYY-MM-DD)
+# 7. Los límites de paginación están entre 1 y 100
+# 8. Las tarifas de consulta se almacenan como decimales

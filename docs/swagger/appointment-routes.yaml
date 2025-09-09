@@ -1,0 +1,786 @@
+paths:
+  /appointments:
+    post:
+      tags:
+        - Citas
+      summary: Crear nueva cita
+      description: |
+        Crea una nueva cita médica. Verifica disponibilidad automáticamente.
+        Requiere autenticación y permisos apropiados.
+      operationId: createAppointment
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                patient_id:
+                  type: integer
+                  description: ID del paciente
+                doctor_id:
+                  type: integer
+                  description: ID del doctor
+                appointment_date:
+                  type: string
+                  format: date
+                  description: Fecha de la cita (YYYY-MM-DD)
+                appointment_time:
+                  type: string
+                  format: time
+                  description: Hora de la cita (HH:MM)
+                duration:
+                  type: integer
+                  description: Duración en minutos (opcional, por defecto 30)
+                notes:
+                  type: string
+                  description: Notas adicionales
+                symptoms:
+                  type: string
+                  description: Síntomas del paciente
+              required:
+                - patient_id
+                - doctor_id
+                - appointment_date
+                - appointment_time
+            example:
+              patient_id: 1
+              doctor_id: 2
+              appointment_date: "2024-02-15"
+              appointment_time: "14:30"
+              duration: 45
+              notes: "Consulta de seguimiento"
+              symptoms: "Dolor de cabeza leve"
+      responses:
+        '201':
+          description: Cita creada exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Appointment'
+              example:
+                success: true
+                message: "Cita creada exitosamente"
+                data:
+                  id: 1
+                  patient_id: 1
+                  doctor_id: 2
+                  appointment_date: "2024-02-15"
+                  appointment_time: "14:30"
+                  duration: 45
+                  status: "scheduled"
+                  notes: "Consulta de seguimiento"
+                  symptoms: "Dolor de cabeza leve"
+                  created_at: "2024-01-15T10:30:00Z"
+        '400':
+          description: Datos inválidos o conflicto de horario
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: "El doctor no está disponible en ese horario"
+                error: "SCHEDULE_CONFLICT"
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /appointments/{id}:
+    get:
+      tags:
+        - Citas
+      summary: Obtener cita por ID
+      description: |
+        Obtiene los detalles de una cita específica por su ID.
+        Solo el paciente, doctor o administrador pueden ver la cita.
+      operationId: getAppointment
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/appointmentId'
+      responses:
+        '200':
+          description: Cita encontrada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Appointment'
+              example:
+                success: true
+                message: "Cita encontrada"
+                data:
+                  id: 1
+                  patient_id: 1
+                  doctor_id: 2
+                  appointment_date: "2024-02-15"
+                  appointment_time: "14:30"
+                  duration: 45
+                  status: "scheduled"
+                  notes: "Consulta de seguimiento"
+                  symptoms: "Dolor de cabeza leve"
+                  created_at: "2024-01-15T10:30:00Z"
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+    put:
+      tags:
+        - Citas
+      summary: Actualizar cita completa
+      description: |
+        Actualiza todos los campos de una cita existente.
+        Solo el doctor asignado o administrador pueden actualizar.
+      operationId: updateAppointment
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/appointmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                appointment_date:
+                  type: string
+                  format: date
+                appointment_time:
+                  type: string
+                  format: time
+                duration:
+                  type: integer
+                notes:
+                  type: string
+                symptoms:
+                  type: string
+                diagnosis:
+                  type: string
+                treatment:
+                  type: string
+                prescription:
+                  type: string
+            example:
+              appointment_date: "2024-02-16"
+              appointment_time: "15:00"
+              duration: 60
+              notes: "Consulta reprogramada"
+              symptoms: "Dolor de cabeza persistente"
+      responses:
+        '200':
+          description: Cita actualizada exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    $ref: '#/components/schemas/Appointment'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+    delete:
+      tags:
+        - Citas
+      summary: Eliminar cita
+      description: |
+        Elimina una cita existente. Solo administradores pueden eliminar citas.
+      operationId: deleteAppointment
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/appointmentId'
+      responses:
+        '200':
+          description: Cita eliminada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+              example:
+                success: true
+                message: "Cita eliminada exitosamente"
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /appointments/{id}/status:
+    patch:
+      tags:
+        - Citas
+      summary: Actualizar estado de cita
+      description: |
+        Actualiza solo el estado de una cita (scheduled, confirmed, completed, cancelled, no_show).
+        Útil para seguimiento del flujo de la cita.
+      operationId: updateAppointmentStatus
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/appointmentId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [scheduled, confirmed, completed, cancelled, no_show]
+                  description: Nuevo estado de la cita
+              required:
+                - status
+            example:
+              status: "confirmed"
+      responses:
+        '200':
+          description: Estado actualizado exitosamente
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status:
+                        type: string
+                      updated_at:
+                        type: string
+                        format: date-time
+              example:
+                success: true
+                message: "Estado actualizado exitosamente"
+                data:
+                  id: 1
+                  status: "confirmed"
+                  updated_at: "2024-01-15T10:30:00Z"
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  /appointments/patient/{patient_id}:
+    get:
+      tags:
+        - Citas
+      summary: Obtener citas de un paciente
+      description: |
+        Obtiene todas las citas de un paciente específico.
+        Solo el paciente, sus doctores o administradores pueden ver estas citas.
+      operationId: getPatientAppointments
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/patientId'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Citas del paciente obtenidas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      appointments:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Appointment'
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          limit:
+                            type: integer
+                          total:
+                            type: integer
+                          pages:
+                            type: integer
+              example:
+                success: true
+                message: "Citas obtenidas exitosamente"
+                data:
+                  appointments:
+                    - id: 1
+                      patient_id: 1
+                      doctor_id: 2
+                      appointment_date: "2024-02-15"
+                      appointment_time: "14:30"
+                      status: "scheduled"
+                  pagination:
+                    page: 1
+                    limit: 10
+                    total: 1
+                    pages: 1
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /appointments/doctor/{doctor_id}:
+    get:
+      tags:
+        - Citas
+      summary: Obtener citas de un doctor
+      description: |
+        Obtiene todas las citas de un doctor específico.
+        Solo el doctor o administradores pueden ver estas citas.
+      operationId: getDoctorAppointments
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/doctorId'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Citas del doctor obtenidas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      appointments:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Appointment'
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          limit:
+                            type: integer
+                          total:
+                            type: integer
+                          pages:
+                            type: integer
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /appointments/upcoming/{doctor_id}:
+    get:
+      tags:
+        - Citas
+      summary: Obtener citas próximas de un doctor
+      description: |
+        Obtiene las citas próximas (hoy y futuras) de un doctor específico.
+        Útil para mostrar agenda del doctor.
+      operationId: getUpcomingAppointments
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/doctorId'
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Citas próximas obtenidas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      appointments:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Appointment'
+                      total_upcoming:
+                        type: integer
+                        description: Total de citas próximas
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /appointments/range/{doctor_id}/{start_date}/{end_date}:
+    get:
+      tags:
+        - Citas
+      summary: Obtener citas por rango de fechas
+      description: |
+        Obtiene las citas de un doctor en un rango de fechas específico.
+        Útil para reportes y análisis.
+      operationId: getAppointmentsByDateRange
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/doctorId'
+        - name: start_date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+          description: Fecha de inicio (YYYY-MM-DD)
+          example: "2024-02-01"
+        - name: end_date
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+          description: Fecha de fin (YYYY-MM-DD)
+          example: "2024-02-28"
+      responses:
+        '200':
+          description: Citas por rango obtenidas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      appointments:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Appointment'
+                      date_range:
+                        type: object
+                        properties:
+                          start_date:
+                            type: string
+                            format: date
+                          end_date:
+                            type: string
+                            format: date
+                      total_appointments:
+                        type: integer
+        '400':
+          description: Rango de fechas inválido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: "Rango de fechas inválido"
+                error: "INVALID_DATE_RANGE"
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /appointments/status/{status}:
+    get:
+      tags:
+        - Citas
+      summary: Obtener citas por estado
+      description: |
+        Obtiene todas las citas con un estado específico.
+        Solo administradores pueden acceder a este endpoint.
+      operationId: getAppointmentsByStatus
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: status
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [scheduled, confirmed, completed, cancelled, no_show]
+          description: Estado de las citas a filtrar
+          example: "scheduled"
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        '200':
+          description: Citas por estado obtenidas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      appointments:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Appointment'
+                      status:
+                        type: string
+                      total_count:
+                        type: integer
+                      pagination:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                          limit:
+                            type: integer
+                          total:
+                            type: integer
+                          pages:
+                            type: integer
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+
+  /appointments/check/availability:
+    get:
+      tags:
+        - Citas
+      summary: Verificar disponibilidad
+      description: |
+        Verifica la disponibilidad de un doctor en una fecha y hora específica.
+        Útil para validar antes de crear una cita.
+      operationId: checkAvailability
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: doctor_id
+          in: query
+          required: true
+          schema:
+            type: integer
+          description: ID del doctor
+          example: 1
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          description: Fecha a verificar (YYYY-MM-DD)
+          example: "2024-02-15"
+        - name: time
+          in: query
+          required: true
+          schema:
+            type: string
+            format: time
+          description: Hora a verificar (HH:MM)
+          example: "14:30"
+        - name: duration
+          in: query
+          schema:
+            type: integer
+            default: 30
+          description: Duración en minutos
+          example: 45
+      responses:
+        '200':
+          description: Disponibilidad verificada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      available:
+                        type: boolean
+                        description: Si el horario está disponible
+                      reason:
+                        type: string
+                        description: Razón si no está disponible
+                      suggested_times:
+                        type: array
+                        items:
+                          type: string
+                          format: time
+                        description: Horarios sugeridos si no está disponible
+              example:
+                success: true
+                message: "Disponibilidad verificada"
+                data:
+                  available: false
+                  reason: "Ya existe una cita en ese horario"
+                  suggested_times: ["15:00", "15:30", "16:00"]
+        '400':
+          description: Parámetros inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                message: "Parámetros inválidos"
+                error: "INVALID_PARAMETERS"
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /appointments/stats/summary:
+    get:
+      tags:
+        - Citas
+      summary: Obtener estadísticas de citas
+      description: |
+        Obtiene estadísticas generales de citas del sistema.
+        Solo administradores pueden acceder a este endpoint.
+      operationId: getAppointmentStats
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: start_date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Fecha de inicio para estadísticas
+          example: "2024-01-01"
+        - name: end_date
+          in: query
+          schema:
+            type: string
+            format: date
+          description: Fecha de fin para estadísticas
+          example: "2024-12-31"
+      responses:
+        '200':
+          description: Estadísticas obtenidas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      total_appointments:
+                        type: integer
+                      appointments_by_status:
+                        type: object
+                        properties:
+                          scheduled:
+                            type: integer
+                          confirmed:
+                            type: integer
+                          completed:
+                            type: integer
+                          cancelled:
+                            type: integer
+                          no_show:
+                            type: integer
+                      appointments_by_month:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            month:
+                              type: string
+                            count:
+                              type: integer
+                      top_doctors:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            doctor_id:
+                              type: integer
+                            doctor_name:
+                              type: string
+                            appointment_count:
+                              type: integer
+              example:
+                success: true
+                message: "Estadísticas obtenidas"
+                data:
+                  total_appointments: 150
+                  appointments_by_status:
+                    scheduled: 45
+                    confirmed: 30
+                    completed: 60
+                    cancelled: 10
+                    no_show: 5
+                  appointments_by_month:
+                    - month: "2024-01"
+                      count: 25
+                    - month: "2024-02"
+                      count: 30
+                  top_doctors:
+                    - doctor_id: 1
+                      doctor_name: "Dr. Juan Pérez"
+                      appointment_count: 45
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'

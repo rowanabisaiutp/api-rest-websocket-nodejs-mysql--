@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bienvenido Administrador - API Citas Médicas</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #f4f4f4;">
+    <div style="max-width: 600px; margin: 0 auto; background-color: white;">
+        <!-- Header -->
+        <div style="background: linear-gradient(135deg, #dc3545 0%, #c82333 100%); padding: 30px; text-align: center; color: white;">
+            <h1 style="margin: 0; font-size: 28px;">⚙️ API Citas Médicas</h1>
+            <p style="margin: 10px 0 0 0; font-size: 16px;">Panel de administración</p>
+        </div>
+        
+        <!-- Content -->
+        <div style="padding: 30px;">
+            <h2 style="color: #333; margin-bottom: 20px;">¡Bienvenido {{username}}! 🔐</h2>
+            
+            <p style="color: #666; line-height: 1.6; margin-bottom: 20px;">
+                Bienvenido al panel de administración de nuestra plataforma de citas médicas. 
+                Su cuenta de <strong>Administrador</strong> ha sido creada exitosamente.
+            </p>
+            
+            <div style="background: #fff5f5; padding: 20px; border-radius: 8px; border-left: 4px solid #dc3545; margin: 20px 0;">
+                <h3 style="color: #333; margin-top: 0;">🔑 Información de su cuenta administrativa:</h3>
+                <ul style="color: #666; line-height: 1.8;">
+                    <li><strong>Usuario:</strong> {{username}}</li>
+                    <li><strong>Email:</strong> {{email}}</li>
+                    <li><strong>Rol:</strong> {{role}}</li>
+                    <li><strong>Fecha de registro:</strong> {{registrationDate}}</li>
+                    <li><strong>Nivel de acceso:</strong> Administrador completo</li>
+                </ul>
+            </div>
+            
+            <div style="background: #e7f3ff; padding: 20px; border-radius: 8px; border-left: 4px solid #007bff; margin: 20px 0;">
+                <h3 style="color: #333; margin-top: 0;">⚙️ Funciones administrativas disponibles:</h3>
+                <ul style="color: #666; line-height: 1.8;">
+                    <li>👥 Gestionar usuarios y roles</li>
+                    <li>👨‍⚕️ Verificar y aprobar doctores</li>
+                    <li>🏥 Administrar hospitales y clínicas</li>
+                    <li>📊 Ver estadísticas del sistema</li>
+                    <li>🔧 Configurar parámetros del sistema</li>
+                    <li>📝 Gestionar especialidades médicas</li>
+                </ul>
+            </div>
+            
+            <div style="background: #fff3cd; padding: 20px; border-radius: 8px; border-left: 4px solid #ffc107; margin: 20px 0;">
+                <h3 style="color: #856404; margin-top: 0;">⚠️ Responsabilidades importantes:</h3>
+                <ul style="color: #856404; line-height: 1.8;">
+                    <li>Verificar la autenticidad de doctores</li>
+                    <li>Monitorear la calidad del servicio</li>
+                    <li>Gestionar disputas y reportes</li>
+                    <li>Mantener la seguridad del sistema</li>
+                </ul>
+            </div>
+            
+            <p style="color: #666; line-height: 1.6;">
+                Como administrador, tiene acceso completo al sistema y es responsable de mantener 
+                la calidad y seguridad de nuestra plataforma de citas médicas.
+            </p>
+            
+            <div style="text-align: center; margin-top: 30px;">
+                <a href="#" style="background: #dc3545; color: white; padding: 12px 30px; text-decoration: none; border-radius: 25px; display: inline-block;">
+                    ⚙️ Acceder al panel
+                </a>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="background: #333; padding: 20px; text-align: center; color: white;">
+            <p style="margin: 0; font-size: 14px;">
+                © 2024 API Citas Médicas. Todos los derechos reservados.
+            </p>
+        </div>
+    </div>
+</body>
+</html>

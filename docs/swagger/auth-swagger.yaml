@@ -1,0 +1,809 @@
+openapi: 3.0.3
+info:
+  title: API de Autenticación - Sistema de Citas Médicas
+  description: |
+    Sistema de autenticación robusto con refresh tokens, cookies seguras y manejo de sesiones múltiples.
+    
+    ## Características Principales
+    - 🔐 **Sistema de Tokens Dual**: Access Token (1h) + Refresh Token (7-30 días)
+    - 🍪 **Cookies Seguras**: httpOnly, secure, sameSite protection
+    - 📱 **Múltiples Dispositivos**: Login en varios dispositivos simultáneamente
+    - 🛡️ **Seguridad Avanzada**: Rate limiting, invalidación de tokens, rotación automática
+    - 🔓 **Login Flexible**: Con email O username
+    
+    ## Flujo de Autenticación
+    1. Usuario hace login → Recibe access + refresh tokens
+    2. Usa access token para operaciones → API responde
+    3. Token expira → Cliente usa refresh token → Nuevo access token
+    4. Usuario decide hacer logout → Tokens invalidados
+    
+  version: 1.0.0
+  contact:
+    name: Equipo de Desarrollo
+    email: desarrollo@citasmedicas.com
+    url: https://github.com/citasmedicas/api
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000
+    description: Servidor de Desarrollo
+  - url: https://api.citasmedicas.com
+    description: Servidor de Producción
+
+tags:
+  - name: Autenticación
+    description: Endpoints para login, logout y gestión de sesiones
+  - name: Usuarios
+    description: Gestión de perfiles de usuario y contraseñas
+  - name: Sesiones
+    description: Información de sesiones activas y dispositivos
+
+paths:
+  /api/auth/login:
+    post:
+      tags:
+        - Autenticación
+      summary: Login de usuario
+      description: |
+        Permite a los usuarios iniciar sesión utilizando **email** O **username**.
+        
+        El sistema detecta automáticamente el tipo de identificador:
+        - Si contiene '@' → Se trata como email
+        - Si no contiene '@' → Se trata como username
+        
+        **Características:**
+        - Genera access token (1 hora) y refresh token (7-30 días)
+        - Establece cookies seguras automáticamente
+        - Opción "recordarme" para tokens de mayor duración
+        - Actualiza última actividad del usuario
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            examples:
+              loginWithEmail:
+                summary: Login con Email
+                value:
+                  email: "usuario@ejemplo.com"
+                  password: "contraseña123"
+                  rememberMe: false
+              loginWithUsername:
+                summary: Login con Username
+                value:
+                  username: "usuario123"
+                  password: "contraseña123"
+                  rememberMe: false
+              loginWithRememberMe:
+                summary: Login con "Recordarme"
+                value:
+                  username: "usuario123"
+                  password: "contraseña123"
+                  rememberMe: true
+      responses:
+        '200':
+          description: Login exitoso
+          headers:
+            Set-Cookie:
+              description: Cookies de autenticación establecidas
+              schema:
+                type: string
+                example: "accessToken=eyJhbGciOiJIUzI1NiIs...; HttpOnly; Secure; SameSite=Strict"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+              example:
+                success: true
+                message: "Login exitoso"
+                data:
+                  user:
+                    id: 1
+                    username: "usuario123"
+                    email: "usuario@ejemplo.com"
+                    role: "patient"
+                    isActive: true
+                  tokens:
+                    accessToken: "eyJhbGciOiJIUzI1NiIs..."
+                    refreshToken: "eyJhbGciOiJIUzI1NiIs..."
+                    expiresIn: "1h"
+                    refreshExpiresIn: "7d"
+        '400':
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              example:
+                success: false
+                error: "Error de validación"
+                details: ["Debe proporcionar email o nombre de usuario"]
+        '401':
+          description: Credenciales inválidas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error: "Credenciales inválidas"
+        '429':
+          description: Rate limit excedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                success: false
+                error: "Demasiados intentos de login. Intente nuevamente en 15 minutos."
+        '500':
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/refresh-token:
+    post:
+      tags:
+        - Autenticación
+      summary: Renovar access token
+      description: |
+        Renueva el access token usando un refresh token válido.
+        
+        **Proceso:**
+        1. Verifica que el refresh token sea válido y no haya expirado
+        2. Valida que el token esté en la base de datos
+        3. Genera un nuevo access token
+        4. Actualiza la cookie del access token
+        
+        **Uso típico:**
+        - Cuando el access token expira (401 Unauthorized)
+        - Para mantener la sesión activa
+        - Antes de hacer requests a endpoints protegidos
+      operationId: refreshAccessToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenRequest'
+            example:
+              refreshToken: "eyJhbGciOiJIUzI1NiIs..."
+      responses:
+        '200':
+          description: Token renovado exitosamente
+          headers:
+            Set-Cookie:
+              description: Nueva cookie del access token
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RefreshTokenResponse'
+              example:
+                success: true
+                message: "Token renovado exitosamente"
+                data:
+                  accessToken: "eyJhbGciOiJIUzI1NiIs..."
+                  expiresIn: "1h"
+        '400':
+          description: Refresh token requerido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: Refresh token inválido o expirado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '429':
+          description: Rate limit excedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/logout:
+    post:
+      tags:
+        - Autenticación
+      summary: Logout del usuario
+      description: |
+        Cierra la sesión del usuario en el dispositivo actual.
+        
+        **Acciones realizadas:**
+        - Invalida el refresh token en la base de datos
+        - Limpia las cookies de autenticación
+        - Registra el logout en el sistema
+        
+        **Nota:** Solo afecta al dispositivo actual. Para cerrar sesión en todos los dispositivos, use `/logout-all-devices`
+      operationId: logoutUser
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Logout exitoso
+          headers:
+            Set-Cookie:
+              description: Cookies limpiadas
+              schema:
+                type: string
+                example: "accessToken=; Max-Age=0; HttpOnly; Secure; SameSite=Strict"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+              example:
+                success: true
+                message: "Logout exitoso"
+                data: {}
+        '401':
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/logout-all-devices:
+    post:
+      tags:
+        - Autenticación
+      summary: Logout de todos los dispositivos
+      description: |
+        Cierra la sesión del usuario en TODOS los dispositivos.
+        
+        **Acciones realizadas:**
+        - Invalida todos los refresh tokens del usuario
+        - Limpia las cookies del dispositivo actual
+        - Fuerza el logout en todos los dispositivos activos
+        
+        **Uso típico:**
+        - Cambio de contraseña
+        - Actividad sospechosa detectada
+        - Usuario solicita cerrar todas las sesiones
+      operationId: logoutAllDevices
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Logout de todos los dispositivos exitoso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LogoutResponse'
+              example:
+                success: true
+                message: "Logout de todos los dispositivos exitoso"
+                data: {}
+        '401':
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/verify:
+    get:
+      tags:
+        - Autenticación
+      summary: Verificar autenticación
+      description: |
+        Verifica si el usuario está autenticado y devuelve información actualizada.
+        
+        **Uso típico:**
+        - Verificar estado de autenticación al cargar la aplicación
+        - Obtener información actualizada del usuario
+        - Validar tokens antes de operaciones críticas
+      operationId: verifyAuthentication
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Usuario autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyAuthResponse'
+              example:
+                success: true
+                message: "Usuario autenticado"
+                data:
+                  user:
+                    id: 1
+                    username: "usuario123"
+                    email: "usuario@ejemplo.com"
+                    role: "patient"
+                    isActive: true
+                    lastLogin: "2024-01-15T10:30:00Z"
+                    createdAt: "2024-01-01T00:00:00Z"
+        '401':
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/session-info:
+    get:
+      tags:
+        - Sesiones
+      summary: Información de sesión actual
+      description: |
+        Obtiene información detallada de la sesión actual del usuario.
+        
+        **Información incluida:**
+        - Última actividad
+        - Información del dispositivo
+        - Dirección IP
+        - User Agent del navegador
+      operationId: getSessionInfo
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Información de sesión obtenida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionInfoResponse'
+              example:
+                success: true
+                message: "Información de sesión obtenida"
+                data:
+                  session:
+                    userId: 1
+                    lastActivity: "2024-01-15T10:30:00Z"
+                    deviceInfo: "Chrome 120.0.0.0"
+                    ipAddress: "192.168.1.100"
+                    userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        '401':
+          description: No autenticado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/change-password:
+    post:
+      tags:
+        - Usuarios
+      summary: Cambiar contraseña
+      description: |
+        Permite al usuario cambiar su contraseña.
+        
+        **Características de seguridad:**
+        - Requiere contraseña actual para verificación
+        - Nueva contraseña debe tener al menos 8 caracteres
+        - Al cambiar contraseña, se cierra sesión en TODOS los dispositivos
+        - Se invalidan todos los refresh tokens existentes
+        
+        **Uso típico:**
+        - Cambio de contraseña por seguridad
+        - Recuperación de cuenta comprometida
+        - Actualización periódica de credenciales
+      operationId: changePassword
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+            example:
+              currentPassword: "contraseña123"
+              newPassword: "nuevaContraseña456"
+      responses:
+        '200':
+          description: Contraseña cambiada exitosamente
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangePasswordResponse'
+              example:
+                success: true
+                message: "Contraseña cambiada exitosamente. Se ha cerrado sesión en todos los dispositivos."
+                data: {}
+        '400':
+          description: Error de validación
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '401':
+          description: No autenticado o contraseña actual incorrecta
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /api/auth/request-password-reset:
+    post:
+      tags:
+        - Usuarios
+      summary: Solicitar reseteo de contraseña
+      description: |
+        Solicita el reseteo de contraseña para un usuario.
+        
+        **Proceso de seguridad:**
+        - Genera token único de reseteo (expira en 1 hora)
+        - No revela si el email existe o no (por seguridad)
+        - Envía email con instrucciones de reseteo
+        - Registra la solicitud para auditoría
+        
+        **Nota:** Por seguridad, siempre devuelve éxito aunque el email no exista
+      operationId: requestPasswordReset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequest'
+            example:
+              email: "usuario@ejemplo.com"
+      responses:
+        '200':
+          description: Solicitud de reseteo enviada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetResponse'
+              example:
+                success: true
+                message: "Si el email existe, recibirás un correo de recuperación"
+                data: {}
+        '400':
+          description: Email requerido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+        '429':
+          description: Rate limit excedido
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT Access Token obtenido del endpoint de login.
+        
+        **Formato:** `Bearer <accessToken>`
+        
+        **Ejemplo:** `Authorization: Bearer eyJhbGciOiJIUzI1NiIs...`
+        
+        **Nota:** El token expira en 1 hora. Use `/refresh-token` para renovarlo.
+
+  schemas:
+    LoginRequest:
+      type: object
+      required:
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email del usuario (opcional si se proporciona username)
+          example: "usuario@ejemplo.com"
+        username:
+          type: string
+          minLength: 3
+          maxLength: 50
+          description: Nombre de usuario (opcional si se proporciona email)
+          example: "usuario123"
+        password:
+          type: string
+          minLength: 8
+          description: Contraseña del usuario
+          example: "contraseña123"
+        rememberMe:
+          type: boolean
+          default: false
+          description: Si es true, el refresh token expira en 30 días en lugar de 7
+      oneOf:
+        - required: ['email', 'password']
+        - required: ['username', 'password']
+      additionalProperties: false
+
+    LoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Login exitoso"
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/UserInfo'
+            tokens:
+              $ref: '#/components/schemas/AuthTokens'
+
+    RefreshTokenRequest:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
+          description: Refresh token válido
+          example: "eyJhbGciOiJIUzI1NiIs..."
+
+    RefreshTokenResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Token renovado exitosamente"
+        data:
+          type: object
+          properties:
+            accessToken:
+              type: string
+              description: Nuevo access token
+            expiresIn:
+              type: string
+              description: Tiempo de expiración del access token
+              example: "1h"
+
+    LogoutResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Logout exitoso"
+        data:
+          type: object
+          description: Objeto vacío
+
+    VerifyAuthResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Usuario autenticado"
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/UserInfo'
+
+    SessionInfoResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Información de sesión obtenida"
+        data:
+          type: object
+          properties:
+            session:
+              $ref: '#/components/schemas/SessionInfo'
+
+    ChangePasswordRequest:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+      properties:
+        currentPassword:
+          type: string
+          description: Contraseña actual del usuario
+          example: "contraseña123"
+        newPassword:
+          type: string
+          minLength: 8
+          description: Nueva contraseña (mínimo 8 caracteres)
+          example: "nuevaContraseña456"
+
+    ChangePasswordResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Contraseña cambiada exitosamente. Se ha cerrado sesión en todos los dispositivos."
+        data:
+          type: object
+          description: Objeto vacío
+
+    PasswordResetRequest:
+      type: object
+      required:
+        - email
+      properties:
+        email:
+          type: string
+          format: email
+          description: Email del usuario para enviar instrucciones de reseteo
+          example: "usuario@ejemplo.com"
+
+    PasswordResetResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: "Si el email existe, recibirás un correo de recuperación"
+        data:
+          type: object
+          description: Objeto vacío
+
+    UserInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID único del usuario
+          example: 1
+        username:
+          type: string
+          description: Nombre de usuario
+          example: "usuario123"
+        email:
+          type: string
+          format: email
+          description: Email del usuario
+          example: "usuario@ejemplo.com"
+        role:
+          type: string
+          enum: [admin, doctor, patient, clinic, hospital]
+          description: Rol del usuario en el sistema
+          example: "patient"
+        isActive:
+          type: boolean
+          description: Si el usuario está activo
+          example: true
+        lastLogin:
+          type: string
+          format: date-time
+          description: Último login del usuario
+          example: "2024-01-15T10:30:00Z"
+        createdAt:
+          type: string
+          format: date-time
+          description: Fecha de creación de la cuenta
+          example: "2024-01-01T00:00:00Z"
+
+    AuthTokens:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: JWT Access Token para autenticación
+          example: "eyJhbGciOiJIUzI1NiIs..."
+        refreshToken:
+          type: string
+          description: JWT Refresh Token para renovar access tokens
+          example: "eyJhbGciOiJIUzI1NiIs..."
+        expiresIn:
+          type: string
+          description: Tiempo de expiración del access token
+          example: "1h"
+        refreshExpiresIn:
+          type: string
+          description: Tiempo de expiración del refresh token
+          example: "7d"
+
+    SessionInfo:
+      type: object
+      properties:
+        userId:
+          type: integer
+          description: ID del usuario
+          example: 1
+        lastActivity:
+          type: string
+          format: date-time
+          description: Última actividad registrada
+          example: "2024-01-15T10:30:00Z"
+        deviceInfo:
+          type: string
+          description: Información del dispositivo
+          example: "Chrome 120.0.0.0"
+        ipAddress:
+          type: string
+          format: ipv4
+          description: Dirección IP del dispositivo
+          example: "192.168.1.100"
+        userAgent:
+          type: string
+          description: User Agent del navegador
+          example: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          description: Mensaje de error
+          example: "Error interno del servidor"
+
+    ValidationError:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: string
+          description: Tipo de error
+          example: "Error de validación"
+        details:
+          type: array
+          items:
+            type: string
+          description: Lista de errores de validación
+          example: ["Debe proporcionar email o nombre de usuario", "La contraseña debe tener al menos 8 caracteres"]
+
+  examples:
+    LoginSuccess:
+      summary: Login exitoso
+      value:
+        success: true
+        message: "Login exitoso"
+        data:
+          user:
+            id: 1
+            username: "usuario123"
+            email: "usuario@ejemplo.com"
+            role: "patient"
+            isActive: true
+          tokens:
+            accessToken: "eyJhbGciOiJIUzI1NiIs..."
+            refreshToken: "eyJhbGciOiJIUzI1NiIs..."
+            expiresIn: "1h"
+            refreshExpiresIn: "7d"
+
+    LoginError:
+      summary: Error de login
+      value:
+        success: false
+        error: "Credenciales inválidas"
+
+    ValidationErrorExample:
+      summary: Error de validación
+      value:
+        success: false
+        error: "Error de validación"
+        details: ["Debe proporcionar email o nombre de usuario", "La contraseña es requerida"]
+
+externalDocs:
+  description: Documentación completa de la API
+  url: https://github.com/citasmedicas/api/docs

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bienvenido a API Citas Médicas</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f8f9fa;
+        }
+        .container {
+            background-color: #ffffff;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+        }
+        .logo {
+            font-size: 28px;
+            font-weight: bold;
+            color: #007bff;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            color: #6c757d;
+            font-size: 16px;
+        }
+        .welcome-message {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            border-radius: 5px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .welcome-title {
+            color: #155724;
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .welcome-text {
+            color: #155724;
+            font-size: 16px;
+            margin-bottom: 15px;
+        }
+        .features {
+            margin: 30px 0;
+        }
+        .feature-title {
+            color: #007bff;
+            font-size: 20px;
+            margin-bottom: 15px;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 5px;
+        }
+        .feature-list {
+            list-style: none;
+            padding: 0;
+        }
+        .feature-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid #f8f9fa;
+        }
+        .feature-list li:before {
+            content: "✓";
+            color: #28a745;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .cta-button {
+            display: inline-block;
+            background-color: #007bff;
+            color: #ffffff;
+            padding: 12px 30px;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            margin: 20px 0;
+            transition: background-color 0.3s;
+        }
+        .cta-button:hover {
+            background-color: #0056b3;
+        }
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #e9ecef;
+            color: #6c757d;
+            font-size: 14px;
+        }
+        .contact-info {
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .contact-title {
+            color: #495057;
+            font-size: 18px;
+            margin-bottom: 15px;
+        }
+        .contact-item {
+            margin: 10px 0;
+            color: #6c757d;
+        }
+        .highlight {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 5px;
+            padding: 15px;
+            margin: 20px 0;
+        }
+        .highlight-title {
+            color: #856404;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .highlight-text {
+            color: #856404;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🏥 API Citas Médicas</div>
+            <div class="subtitle">Tu salud, nuestra prioridad</div>
+        </div>
+
+        <div class="welcome-message">
+            <div class="welcome-title">¡Bienvenido, {{username}}!</div>
+            <div class="welcome-text">
+                Nos complace darte la bienvenida a nuestra plataforma de citas médicas. 
+                Tu cuenta de paciente ha sido creada exitosamente.
+            </div>
+        </div>
+
+        <div class="features">
+            <div class="feature-title">🎯 ¿Qué puedes hacer ahora?</div>
+            <ul class="feature-list">
+                <li>Agendar citas médicas con especialistas</li>
+                <li>Ver tu historial médico completo</li>
+                <li>Recibir recordatorios de citas</li>
+                <li>Acceder a resultados de laboratorio</li>
+                <li>Comunicarte con tu médico</li>
+                <li>Gestionar tu información personal</li>
+            </ul>
+        </div>
+
+        <div class="highlight">
+            <div class="highlight-title">📋 Próximos pasos recomendados:</div>
+            <div class="highlight-text">
+                1. <strong>Completa tu perfil:</strong> Añade información médica importante como alergias y medicamentos actuales.<br>
+                2. <strong>Busca especialistas:</strong> Explora los doctores disponibles en tu área.<br>
+                3. <strong>Agenda tu primera cita:</strong> Comienza a usar nuestro sistema de citas médicas.
+            </div>
+        </div>
+
+        <div class="contact-info">
+            <div class="contact-title">📞 ¿Necesitas ayuda?</div>
+            <div class="contact-item">
+                <strong>Soporte técnico:</strong> soporte@apicitas.com
+            </div>
+            <div class="contact-item">
+                <strong>Teléfono:</strong> +52 55 1234 5678
+            </div>
+            <div class="contact-item">
+                <strong>Horario:</strong> Lunes a Viernes 8:00 AM - 6:00 PM
+            </div>
+        </div>
+
+        <div style="text-align: center;">
+            <a href="http://localhost:3000/login" class="cta-button">
+                🚀 Iniciar Sesión
+            </a>
+        </div>
+
+        <div class="footer">
+            <p>Este es un email automático, por favor no respondas a este mensaje.</p>
+            <p>&copy; 2024 API Citas Médicas. Todos los derechos reservados.</p>
+        </div>
+    </div>
+</body>
+</html>

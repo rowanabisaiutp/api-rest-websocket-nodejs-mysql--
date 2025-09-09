@@ -1,0 +1,388 @@
+openapi: 3.0.3
+info:
+  title: API de Citas Médicas
+  description: |
+    API completa para gestión de citas médicas, doctores, pacientes y sistema de salud.
+    
+    ## Características principales:
+    - 🔐 Autenticación JWT con refresh tokens
+    - 👥 Gestión de usuarios (pacientes, doctores, administradores)
+    - 📅 Sistema de citas médicas
+    - 🏥 Gestión de hospitales y clínicas
+    - 💊 Historial médico y prescripciones
+    - 💰 Sistema de pagos
+    - ⭐ Reseñas y calificaciones
+    - 🔔 Notificaciones en tiempo real
+    
+    ## Autenticación:
+    Todas las rutas protegidas requieren el header `Authorization: Bearer <token>`
+    
+    ## Roles de usuario:
+    - `patient`: Pacientes que pueden agendar citas
+    - `doctor`: Doctores que atienden pacientes
+    - `admin`: Administradores del sistema
+  version: 1.0.0
+  contact:
+    name: Soporte API Citas Médicas
+    email: soporte@citasmedicas.com
+    url: https://api.citasmedicas.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000/api
+    description: Servidor de desarrollo
+  - url: https://api.citasmedicas.com/api
+    description: Servidor de producción
+
+tags:
+  - name: Autenticación
+    description: Endpoints para autenticación y gestión de sesiones
+  - name: Usuarios
+    description: Gestión de usuarios del sistema
+  - name: Doctores
+    description: Gestión de doctores y especialidades
+  - name: Pacientes
+    description: Gestión de pacientes
+  - name: Citas
+    description: Gestión de citas médicas
+  - name: Hospitales
+    description: Gestión de hospitales y clínicas
+  - name: Historial Médico
+    description: Gestión de historial médico y prescripciones
+  - name: Pagos
+    description: Sistema de pagos y facturación
+  - name: Reseñas
+    description: Sistema de reseñas y calificaciones
+  - name: Notificaciones
+    description: Sistema de notificaciones
+  - name: Horarios
+    description: Gestión de horarios de doctores
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token JWT obtenido del endpoint de login
+
+  schemas:
+    # Esquemas de Usuario
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: ID único del usuario
+        username:
+          type: string
+          description: Nombre de usuario único
+        email:
+          type: string
+          format: email
+          description: Email del usuario
+        role:
+          type: string
+          enum: [patient, doctor, admin]
+          description: Rol del usuario en el sistema
+        is_active:
+          type: boolean
+          description: Estado activo del usuario
+        created_at:
+          type: string
+          format: date-time
+          description: Fecha de creación
+      required:
+        - username
+        - email
+        - role
+
+    # Esquemas de Autenticación
+    LoginRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+          description: Email o nombre de usuario
+        password:
+          type: string
+          description: Contraseña del usuario
+      required:
+        - identifier
+        - password
+
+    LoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        data:
+          type: object
+          properties:
+            user:
+              $ref: '#/components/schemas/User'
+            access_token:
+              type: string
+              description: Token JWT para autenticación
+            refresh_token:
+              type: string
+              description: Token para renovar el access token
+            expires_in:
+              type: integer
+              description: Tiempo de expiración en segundos
+
+    RefreshTokenRequest:
+      type: object
+      properties:
+        refresh_token:
+          type: string
+          description: Token de renovación
+      required:
+        - refresh_token
+
+    # Esquemas de Doctor
+    Doctor:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        first_name:
+          type: string
+        last_name:
+          type: string
+        license_number:
+          type: string
+        specialty_id:
+          type: integer
+        experience_years:
+          type: integer
+        consultation_fee:
+          type: number
+          format: float
+        is_available:
+          type: boolean
+        is_verified:
+          type: boolean
+        status:
+          type: string
+          enum: [active, inactive, suspended]
+        created_at:
+          type: string
+          format: date-time
+
+    # Esquemas de Paciente
+    Patient:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        first_name:
+          type: string
+        last_name:
+          type: string
+        date_of_birth:
+          type: string
+          format: date
+        phone:
+          type: string
+        address:
+          type: string
+        medical_history:
+          type: string
+        allergies:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    # Esquemas de Cita
+    Appointment:
+      type: object
+      properties:
+        id:
+          type: integer
+        patient_id:
+          type: integer
+        doctor_id:
+          type: integer
+        appointment_date:
+          type: string
+          format: date
+        appointment_time:
+          type: string
+          format: time
+        duration:
+          type: integer
+          description: Duración en minutos
+        status:
+          type: string
+          enum: [scheduled, confirmed, completed, cancelled, no_show]
+        notes:
+          type: string
+        symptoms:
+          type: string
+        diagnosis:
+          type: string
+        treatment:
+          type: string
+        prescription:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+
+    # Esquemas de Error
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          description: Mensaje de error descriptivo
+        error:
+          type: string
+          description: Código de error específico
+        details:
+          type: object
+          description: Detalles adicionales del error
+
+    # Esquemas de Respuesta Genérica
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+          description: Mensaje de éxito
+        data:
+          type: object
+          description: Datos de la respuesta
+
+  parameters:
+    # Parámetros comunes
+    userId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: ID del usuario
+      example: 1
+
+    doctorId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: ID del doctor
+      example: 1
+
+    patientId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: ID del paciente
+      example: 1
+
+    appointmentId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+      description: ID de la cita
+      example: 1
+
+    # Parámetros de consulta
+    page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        default: 1
+      description: Número de página
+      example: 1
+
+    limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        default: 10
+      description: Número de elementos por página
+      example: 10
+
+    search:
+      name: search
+      in: query
+      schema:
+        type: string
+      description: Término de búsqueda
+      example: "cardio"
+
+  responses:
+    # Respuestas comunes
+    UnauthorizedError:
+      description: No autorizado - Token inválido o expirado
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: "Token inválido o expirado"
+            error: "UNAUTHORIZED"
+
+    ForbiddenError:
+      description: Prohibido - No tiene permisos para acceder
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: "No tiene permisos para acceder a este recurso"
+            error: "FORBIDDEN"
+
+    NotFoundError:
+      description: No encontrado - El recurso solicitado no existe
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: "Recurso no encontrado"
+            error: "NOT_FOUND"
+
+    ValidationError:
+      description: Error de validación - Datos inválidos
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            success: false
+            message: "Datos de entrada inválidos"
+            error: "VALIDATION_ERROR"
+            details:
+              field: "email"
+              message: "Email inválido"
+
+security:
+  - BearerAuth: []
